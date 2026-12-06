@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+
+	"kvstore/internal/index"
 )
 
 // errMalformed is returned by apply for a record it cannot interpret. This
@@ -50,8 +52,35 @@ func (s *Store) apply(r record) error {
 			v.expireAt = deadline
 		}
 
+	case "HSET":
+		if len(args) != 3 {
+			return errMalformed
+		}
+		v, err := s.valueOfKind(args[0], kindHash, r.At)
+		if err != nil {
+			return err
+		}
+		v.hash.Set(args[1], args[2])
+
 	default:
 		return fmt.Errorf("%w: unknown operation %q", errMalformed, r.Args[0])
 	}
 	return nil
+}
+
+// valueOfKind returns the value of kind k stored at key as of time at,
+// creating an empty one if the key does not exist.
+func (s *Store) valueOfKind(key string, k kind, at int64) (*value, error) {
+	if v, ok := s.lookup(key, at); ok {
+		if v.kind != k {
+			return nil, ErrWrongType
+		}
+		return v, nil
+	}
+	v := &value{kind: k}
+	if k == kindHash {
+		v.hash = index.New[string]()
+	}
+	s.data.Set(key, v)
+	return v, nil
 }
