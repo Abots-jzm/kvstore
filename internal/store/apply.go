@@ -62,6 +62,18 @@ func (s *Store) apply(r record) error {
 		}
 		v.hash.Set(args[1], args[2])
 
+	case "LPUSH", "RPUSH":
+		if len(args) < 2 {
+			return errMalformed
+		}
+		return s.applyPush(r.Args[0], args[0], args[1:], r.At)
+
+	case "LPOP", "RPOP":
+		if len(args) != 1 {
+			return errMalformed
+		}
+		return s.applyPop(r.Args[0], args[0], r.At)
+
 	default:
 		return fmt.Errorf("%w: unknown operation %q", errMalformed, r.Args[0])
 	}
