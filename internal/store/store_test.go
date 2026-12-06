@@ -125,6 +125,24 @@ func TestDelExists(t *testing.T) {
 	}
 }
 
+func TestFlushDB(t *testing.T) {
+	s, path := openTemp(t)
+	_ = s.MSet("a", "1", "b", "2")
+	_, _ = s.HSet("h", "f", "v")
+	if err := s.FlushDB(); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Set("after", "x")
+	if got := s.Range("", ""); len(got) != 1 {
+		t.Errorf("keys after FlushDB = %v, want [after]", got)
+	}
+	_ = s.Close()
+
+	s = reopen(t, path)
+	mustMissing(t, s, "a")
+	mustGet(t, s, "after", "x")
+}
+
 func TestMSetRejectsOddArgs(t *testing.T) {
 	s := NewMemory()
 	if err := s.MSet("a", "1", "b"); err == nil {

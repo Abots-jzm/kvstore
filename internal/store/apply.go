@@ -80,6 +80,9 @@ func (s *Store) apply(r record) error {
 		}
 		return s.applyIncrBy(args[0], args[1], r.At)
 
+	case "FLUSHDB":
+		s.data.Clear()
+
 	default:
 		return fmt.Errorf("%w: unknown operation %q", errMalformed, r.Args[0])
 	}

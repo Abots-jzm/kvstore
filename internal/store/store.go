@@ -177,6 +177,12 @@ func (s *Store) Del(keys ...string) (int, error) {
 	return len(existing), s.exec(append([]string{"DEL"}, existing...)...)
 }
 
+// FlushDB deletes every key. The log stays append-only: a FLUSHDB record is
+// appended, and replay clears everything written before it.
+func (s *Store) FlushDB() error {
+	return s.exec("FLUSHDB")
+}
+
 // Exists returns how many of the given keys exist.
 func (s *Store) Exists(keys ...string) int {
 	at := s.nowMS()
