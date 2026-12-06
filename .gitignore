@@ -1,0 +1,14 @@
+# Database file created at runtime
+data.db
+
+# Build output
+kvstore
+kvstore.exe
+*.exe
+*.test
+*.out
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
