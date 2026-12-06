@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"fmt"
+	"strconv"
 )
 
 // errMalformed is returned by apply for a record it cannot interpret. This
@@ -35,6 +36,18 @@ func (s *Store) apply(r record) error {
 	case "DEL":
 		for _, k := range args {
 			s.data.Delete(k)
+		}
+
+	case "PEXPIREAT":
+		if len(args) != 2 {
+			return errMalformed
+		}
+		deadline, err := strconv.ParseInt(args[1], 10, 64)
+		if err != nil {
+			return errMalformed
+		}
+		if v, ok := s.lookup(args[0], r.At); ok {
+			v.expireAt = deadline
 		}
 
 	default:
