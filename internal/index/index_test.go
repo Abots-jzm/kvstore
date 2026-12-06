@@ -126,7 +126,7 @@ func TestCloneIsIndependent(t *testing.T) {
 	ix := New[[]string]()
 	ix.Set("list", []string{"x"})
 
-	cp := ix.Clone(func(v []string) []string { return slices.Clone(v) })
+	cp := ix.Clone(slices.Clone)
 	cp.Set("other", nil)
 	v, _ := cp.Get("list")
 	v[0] = "changed"
