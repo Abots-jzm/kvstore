@@ -74,6 +74,12 @@ func (s *Store) apply(r record) error {
 		}
 		return s.applyPop(r.Args[0], args[0], r.At)
 
+	case "INCRBY":
+		if len(args) != 2 {
+			return errMalformed
+		}
+		return s.applyIncrBy(args[0], args[1], r.At)
+
 	default:
 		return fmt.Errorf("%w: unknown operation %q", errMalformed, r.Args[0])
 	}
