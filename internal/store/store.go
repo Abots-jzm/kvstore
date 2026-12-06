@@ -30,10 +30,14 @@ var (
 // Store is a persistent key-value store. It is not safe for concurrent use;
 // the CLI processes one command at a time.
 type Store struct {
-	data *index.Index[*value]
+	data *valueIndex
 	log  *appendLog // nil for a purely in-memory store
 	now  func() time.Time
+	tx   *txState // non-nil while a transaction is open
 }
+
+// valueIndex is the main index: key -> value.
+type valueIndex = index.Index[*value]
 
 // Option configures a Store.
 type Option func(*Store)
@@ -76,8 +80,12 @@ func newStore(lg *appendLog, opts ...Option) *Store {
 	return s
 }
 
-// Close closes the log file.
+// Close closes the log file. An open transaction is discarded, since it was
+// never committed.
 func (s *Store) Close() error {
+	if s.tx != nil {
+		_ = s.Abort()
+	}
 	if s.log == nil {
 		return nil
 	}
@@ -89,10 +97,15 @@ func (s *Store) nowMS() int64 {
 	return s.now().UnixMilli()
 }
 
-// exec persists a mutation and then applies it to memory.
+// exec persists a mutation and then applies it to memory. Inside a
+// transaction the record is buffered instead of written, and is flushed to
+// the log by Commit.
 func (s *Store) exec(args ...string) error {
 	r := record{At: s.nowMS(), Args: args}
-	if s.log != nil {
+	switch {
+	case s.tx != nil:
+		s.tx.pending = append(s.tx.pending, r)
+	case s.log != nil:
 		if err := s.log.append(false, r); err != nil {
 			return err
 		}
